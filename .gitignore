@@ -1,2 +1,6 @@
 # 설치 결과물 — package-lock.json 으로 npm install 하면 똑같이 복원된다 (ffmpeg 실행 파일이 커서 GitHub 에 올리기 어렵다)
 node_modules/
+
+# 봇이 실행 중에 쓰는 데이터 — 서버의 것이 진짜이므로 저장소로 덮어쓰지 않는다 (없으면 봇이 새로 만든다)
+voiceMessages.json
+data/recruitments.json
