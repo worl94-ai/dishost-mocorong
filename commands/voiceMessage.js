@@ -47,7 +47,7 @@ const command = new SlashCommandBuilder()
   )
   .addSubcommand(sub =>
     sub.setName('확인')
-      .setDescription('현재 설정된 내 메세지를 확인합니다. (배포 테스트2)')
+      .setDescription('현재 설정된 내 메세지를 확인합니다. (배포 테스트3)')
   )
   .addSubcommand(sub =>
     sub.setName('초기화')
