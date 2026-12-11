@@ -1,0 +1,2 @@
+# 설치 결과물 — package-lock.json 으로 npm install 하면 똑같이 복원된다 (ffmpeg 실행 파일이 커서 GitHub 에 올리기 어렵다)
+node_modules/
