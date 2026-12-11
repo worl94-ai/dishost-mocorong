@@ -26,3 +26,9 @@ RECRUIT_COMMAND_CHANNEL_ID=
 RAID_NOTICE_CHANNEL_ID=
 
 #로스트아크 API
+LOSTARK_API_KEY=
+
+#사이트(명예의 전당) 활동 시간 집계 — 둘 다 없으면 집계하지 않음
+SITE_API_URL=https://xn--op2bn4bvy7a.kr/api/discord/session
+#사이트 mk_settings 의 discord_api_key 값과 같아야 함
+SITE_API_KEY=

@@ -22,6 +22,7 @@ const verifyCommand = require('./commands/verify');
 const recruitCommand = require('./commands/recruit');
 const voiceMessageCommand = require('./commands/voiceMessage');
 const { enqueue } = require('./services/voiceNotify');
+const activityTracker = require('./services/activityTracker');
 
 // 유저별 커스텀 멘트 설정 읽기
 function getVoiceText(type, member) {
@@ -45,6 +46,9 @@ const client = new Client({
     GatewayIntentBits.GuildVoiceStates, // 음성 상태 감지용
   ],
 });
+
+// 음성 참여·화면공유 시간 집계 (사이트 명예의 전당용)
+activityTracker.register(client);
 
 const commands = [
   verifyCommand.command,
