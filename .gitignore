@@ -4,3 +4,6 @@ node_modules/
 # 봇이 실행 중에 쓰는 데이터 — 서버의 것이 진짜이므로 저장소로 덮어쓰지 않는다 (없으면 봇이 새로 만든다)
 voiceMessages.json
 data/recruitments.json
+
+# 비밀 값 (봇 토큰·API 키) — 공개 저장소이므로 절대 올리지 않는다. 양식은 ReadME.txt 참고
+.env
