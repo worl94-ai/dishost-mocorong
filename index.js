@@ -145,7 +145,7 @@ client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
     if (!targetChannel || !ttsText) return;
 
     console.log(logMsg);
-    await enqueue(targetChannel, ttsText);
+    await enqueue(targetChannel, ttsText, member.user.id);
 
   } catch (err) {
     console.error('[VoiceNotify] VoiceStateUpdate 처리 오류:', err);
