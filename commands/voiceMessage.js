@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { SlashCommandBuilder } = require('discord.js');
+const { VOICE_CHOICES, DEFAULT_VOICE } = require('../services/voiceNotify');
 
 const CONFIG_PATH = path.join(__dirname, '..', 'voiceMessages.json');
 
@@ -12,6 +13,7 @@ function loadConfig() {
     return {
       defaultJoin: '두둥 {name} 님 입장',
       defaultLeave: '간다 {name} 님 퇴장',
+      defaultVoice: DEFAULT_VOICE,
       users: {},
     };
   }
@@ -46,6 +48,29 @@ const command = new SlashCommandBuilder()
       )
   )
   .addSubcommand(sub =>
+    sub.setName('음색')
+      .setDescription('내 입장/퇴장 안내 목소리와 톤을 변경합니다. (바꿀 항목만 입력)')
+      .addStringOption(opt =>
+        opt.setName('목소리')
+          .setDescription('목소리 종류')
+          .addChoices(
+            ...Object.entries(VOICE_CHOICES).map(([value, v]) => ({ name: v.label, value })),
+          )
+      )
+      .addIntegerOption(opt =>
+        opt.setName('높낮이')
+          .setDescription('음높이 -50(낮게) ~ 50(높게), 0이 기본')
+          .setMinValue(-50)
+          .setMaxValue(50)
+      )
+      .addIntegerOption(opt =>
+        opt.setName('속도')
+          .setDescription('말하는 속도 -50(느리게) ~ 50(빠르게), 0이 기본')
+          .setMinValue(-50)
+          .setMaxValue(50)
+      )
+  )
+  .addSubcommand(sub =>
     sub.setName('확인')
       .setDescription('현재 설정된 내 메세지를 확인합니다. (배포 테스트4)')
   )
@@ -59,11 +84,24 @@ const command = new SlashCommandBuilder()
           .addChoices(
             { name: '입장', value: 'join' },
             { name: '퇴장', value: 'leave' },
+            { name: '음색(목소리/톤)', value: 'tone' },
             { name: '전체', value: 'all' },
           )
       )
   )
   .toJSON();
+
+const signed = (n) => `${n > 0 ? '+' : ''}${n}`;
+
+// 현재 음색 설정을 사람이 읽기 좋게 표시
+function describeTone(userConfig, config) {
+  const voiceId = userConfig?.voice ?? config.defaultVoice ?? DEFAULT_VOICE;
+  const found = Object.values(VOICE_CHOICES).find(v => v.id === voiceId);
+  const label = found ? found.label : VOICE_CHOICES.sunhi.label;
+  const pitch = Number.isFinite(userConfig?.pitch) ? userConfig.pitch : 0;
+  const rate = Number.isFinite(userConfig?.rate) ? userConfig.rate : 0;
+  return `> 목소리: ${label} / 높낮이: ${signed(pitch)} / 속도: ${signed(rate)}`;
+}
 
 async function handleInteraction(interaction) {
   if (!interaction.isChatInputCommand()) return false;
@@ -102,6 +140,38 @@ async function handleInteraction(interaction) {
     return true;
   }
 
+  // ── 음색 ──────────────────────────────────
+  if (sub === '음색') {
+    const voiceKey = interaction.options.getString('목소리');
+    const pitch = interaction.options.getInteger('높낮이');
+    const rate = interaction.options.getInteger('속도');
+
+    if (voiceKey === null && pitch === null && rate === null) {
+      await interaction.reply({
+        content: '바꿀 항목을 하나 이상 입력해주세요. (목소리 / 높낮이 / 속도)',
+        flags: 64,
+      });
+      return true;
+    }
+
+    if (!config.users[userId]) config.users[userId] = {};
+    const u = config.users[userId];
+    if (voiceKey !== null && VOICE_CHOICES[voiceKey]) u.voice = VOICE_CHOICES[voiceKey].id;
+    if (pitch !== null) u.pitch = pitch;
+    if (rate !== null) u.rate = rate;
+    saveConfig(config);
+
+    await interaction.reply({
+      content: [
+        '✅ **음색**이 설정됐어요!',
+        describeTone(u, config),
+        '> 다음 입장/퇴장부터 적용돼요.',
+      ].join('\n'),
+      flags: 64,
+    });
+    return true;
+  }
+
   // ── 확인 ──────────────────────────────────
   if (sub === '확인') {
     const userConfig = config.users[userId];
@@ -116,6 +186,8 @@ async function handleInteraction(interaction) {
         `🔊 **내 음성 알림 메세지**`,
         `입장: ${joinMsg} ${isCustomJoin ? '*(커스텀)*' : '*(기본값)*'}`,
         `퇴장: ${leaveMsg} ${isCustomLeave ? '*(커스텀)*' : '*(기본값)*'}`,
+        `음색:`,
+        describeTone(userConfig, config),
       ].join('\n'),
       flags: 64,
     });
@@ -134,7 +206,13 @@ async function handleInteraction(interaction) {
     if (type === 'all') {
       delete config.users[userId];
     } else {
-      delete config.users[userId][type];
+      if (type === 'tone') {
+        delete config.users[userId].voice;
+        delete config.users[userId].pitch;
+        delete config.users[userId].rate;
+      } else {
+        delete config.users[userId][type];
+      }
       if (Object.keys(config.users[userId]).length === 0) {
         delete config.users[userId];
       }
@@ -142,7 +220,7 @@ async function handleInteraction(interaction) {
 
     saveConfig(config);
 
-    const typeLabel = type === 'all' ? '전체' : type === 'join' ? '입장' : '퇴장';
+    const typeLabel = type === 'all' ? '전체' : type === 'join' ? '입장' : type === 'leave' ? '퇴장' : '음색';
     await interaction.reply({ content: `🔄 **${typeLabel} 메세지**를 기본값으로 초기화했어요.`, flags: 64 });
     return true;
   }
